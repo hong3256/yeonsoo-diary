@@ -1050,15 +1050,15 @@ footer.credit{
     c.fillStyle = '#2a2a33';
     c.font = '800 30px ' + FONT;
     c.textBaseline = 'alphabetic';
-    c.fillText(dateLabelFull(opts.date), M, 72);
+    c.fillText(dateLabelFull(opts.date), M, 78);
     c.font = '800 20px ' + FONT;
     c.fillStyle = '#7a7488';
-    c.fillText(opts.kid + '의 그림일기', M, 104);
+    c.fillText(opts.kid + '의 그림일기', M, 112);
 
     /* 기분 이모지 + 이름 */
     c.font = '54px ' + FONT; c.fillStyle = '#2a2a33';
     c.textAlign = 'right';
-    c.fillText(opts.moodEmoji || '🙂', W - M, 82);
+    c.fillText(opts.moodEmoji || '🙂', W - M, 88);
 
     /* 급식 별점 */
     c.textAlign = 'left';
@@ -1067,14 +1067,14 @@ footer.credit{
     var stars = '';
     for (var s = 0; s < 5; s++) stars += (s < (opts.lunch || 0)) ? '★' : '☆';
     var lunchLine = '급식 ' + stars + (opts.menu ? '  ' + opts.menu : '');
-    c.fillText(lunchLine, M, 136);
+    c.fillText(lunchLine, M, 146);
 
     /* 구분선 */
     c.strokeStyle = '#e9dcc8'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(M, 152); c.lineTo(W - M, 152); c.stroke();
+    c.beginPath(); c.moveTo(M, 164); c.lineTo(W - M, 164); c.stroke();
 
     /* 그림 영역 */
-    var dx = M, dy = 168, dw = W - M * 2, dh = 470;
+    var dx = M, dy = 180, dw = W - M * 2, dh = 458;
     c.fillStyle = '#ffffff';
     c.strokeStyle = '#ece4d6'; c.lineWidth = 2;
     c.beginPath();
@@ -1115,9 +1115,10 @@ footer.credit{
     }
 
     /* 일기 영역 */
-    var ay = ty + 26, ah = H - ay - 96, ax = M, aw = W - M * 2;
-    c.font = '800 17px ' + FONT; c.fillStyle = '#8a8398';
-    c.fillText('오늘 이야기', ax, ay - 8);
+    var labelY = ty + 40;
+    c.font = '800 16px ' + FONT; c.fillStyle = '#a39cae';
+    c.fillText('오늘 이야기', M, labelY);
+    var ay = labelY + 14, ah = H - ay - 96, ax = M, aw = W - M * 2;
 
     if (opts.writing === 'hand' && opts.handPad && !opts.handPad.isEmpty()) {
       c.save();
