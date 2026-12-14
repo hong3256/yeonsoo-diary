@@ -354,6 +354,229 @@ footer.credit{
 @media print{ .topbar,.tabbar,.savebar,.pen-tools,.navbtn{display:none} }
 </style>
 </head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="emoji">🎨</span><span class="t" id="brandTitle">연수 그림일기장</span></div>
+  <div class="grow"></div>
+  <span class="badge off" id="syncBadge" title="저장 상태">기기에 저장</span>
+</header>
+
+<main>
+
+  <!-- ============ 쓰기 ============ -->
+  <section id="view-write" class="view">
+
+    <div class="dayhead">
+      <button class="navbtn" id="btnPrevDay" aria-label="이전 날">◀</button>
+      <div class="mid">
+        <div class="date" id="writeDate">12월 15일 화요일</div>
+        <div class="hint" id="writeHint">연수야, 오늘 어땠어?</div>
+      </div>
+      <button class="navbtn" id="btnNextDay" aria-label="다음 날">▶</button>
+    </div>
+
+    <section class="card">
+      <h2><span class="num">1</span> 오늘 기분은 어떤 날씨야? <span class="sub">하나만 골라!</span></h2>
+      <div class="chips" id="moodChips"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span> 오늘 급식은 어땠어? 🍚</h2>
+      <div class="stars" id="lunchStars" role="group" aria-label="급식 별점"></div>
+      <input class="input" id="lunchMenu" maxlength="60" placeholder="오늘 급식 메뉴 (안 써도 돼요)">
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span> 쉬는 시간·점심시간에 뭐 했어? <span class="sub">여러 개 OK</span></h2>
+      <div class="chips" id="actChips"></div>
+      <div class="addrow">
+        <input class="input" id="actAdd" maxlength="18" placeholder="없는 건 직접 추가해 봐">
+        <button class="minibtn" id="actAddBtn">추가</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">4</span> 오늘의 하이라이트는? ⭐</h2>
+      <div class="chips" id="hiChips"></div>
+      <input class="input" id="hiText" maxlength="70" placeholder="한 줄로 적어 봐 (예: 급식에 탕수육이 나왔어!)">
+    </section>
+
+    <section class="card">
+      <h2><span class="num">5</span> 내일 준비물·숙제 체크 🎒</h2>
+      <div class="checks" id="prepList"></div>
+      <div class="addrow">
+        <input class="input" id="prepAdd" maxlength="18" placeholder="준비물 추가 (예: 피클볼 라켓)">
+        <button class="minibtn" id="prepAddBtn">추가</button>
+      </div>
+    </section>
+
+    <section class="card pad-card">
+      <h2><span class="num">6</span> 오늘을 그림으로 그려 봐 🖍️</h2>
+      <div class="pen-tools" id="tools-draw"></div>
+      <div class="padwrap">
+        <canvas id="drawCanvas" aria-label="그림 그리는 곳"></canvas>
+        <div class="padhint" id="drawHint">여기에 S펜으로 그려 봐 ✏️</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">7</span> 오늘 이야기 (일기) 📝</h2>
+      <div class="segbtns" id="writingSwitch">
+        <button class="seg on" data-writing="type">⌨️ 키보드로 쓰기</button>
+        <button class="seg" data-writing="hand">🖊️ 손글씨로 쓰기</button>
+      </div>
+      <div class="segbtns small" id="paperSwitch">
+        <button class="seg on" data-paper="note">노트 줄</button>
+        <button class="seg" data-paper="grid">원고지</button>
+      </div>
+      <textarea id="diaryText" class="paper-note" maxlength="1200" placeholder="오늘 있었던 일을 써 봐! 있었던 일, 재밌었던 일, 아쉬웠던 일..."></textarea>
+      <div id="handWrap" hidden>
+        <div class="pen-tools" id="tools-hand"></div>
+        <div class="padwrap">
+          <canvas id="handCanvas" aria-label="손글씨 일기 쓰는 곳"></canvas>
+          <div class="padhint" id="handHint">S펜으로 일기를 써 봐 🖊️</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="savebar">
+      <button class="btn-primary" id="btnSave">💾 그림일기 저장</button>
+      <div class="savehint" id="saveHint"></div>
+    </div>
+  </section>
+
+  <!-- ============ 달력 ============ -->
+  <section id="view-calendar" class="view" hidden>
+    <section class="card">
+      <div class="calhead">
+        <button class="navbtn" id="calPrev" aria-label="이전 달">◀</button>
+        <div class="m" id="calMonth">2026년 12월</div>
+        <button class="navbtn" id="calNext" aria-label="다음 달">▶</button>
+      </div>
+      <div class="dow">
+        <div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div>
+      </div>
+      <div class="grid7" id="calGrid"></div>
+      <div class="savehint" id="calSummary" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card" id="detailCard">
+      <div class="detail" id="detailBody">
+        <div class="dtext">날짜를 누르면 그날 그림일기를 볼 수 있어요 📅</div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ 기록 ============ -->
+  <section id="view-stats" class="view" hidden>
+    <section class="card">
+      <h2>🏆 연수 기록</h2>
+      <div class="stats" id="statGrid"></div>
+    </section>
+    <section class="card">
+      <h2>🌤️ 기분 날씨</h2>
+      <div class="tagrow" id="moodStats"></div>
+    </section>
+    <section class="card">
+      <h2>🍚 급식 별점</h2>
+      <div class="tagrow" id="lunchStats"></div>
+    </section>
+    <section class="card">
+      <h2>💌 아빠 응원</h2>
+      <div class="tagrow" id="cheerStats"></div>
+    </section>
+  </section>
+
+  <!-- ============ 설정 ============ -->
+  <section id="view-settings" class="view" hidden>
+    <section class="card">
+      <h2>🧒 내 정보</h2>
+      <div class="field">
+        <label for="setKid">이름</label>
+        <input class="input" id="setKid" maxlength="12" placeholder="연수">
+        <div class="help">일기장 위쪽에 이 이름이 나와요.</div>
+      </div>
+      <div class="field">
+        <label>그리기 방식</label>
+        <div class="chips">
+          <button class="chip on" id="penOnlyBtn">✍️ S펜만 그리기</button>
+        </div>
+        <div class="help" id="penOnlyHelp">켜 두면 손바닥이 닿아도 그려지지 않아요. 손가락으로도 그리고 싶으면 꺼 주세요.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🔒 아빠 비밀번호</h2>
+      <div class="field">
+        <label for="setPin">PIN (기본 0629)</label>
+        <input class="input" id="setPin" inputmode="numeric" maxlength="8" placeholder="새 비밀번호 4자리">
+        <div class="help">아빠 응원 한마디와 설정을 바꿀 때 필요해요.</div>
+      </div>
+      <button class="btn soft" id="btnChangePin">비밀번호 바꾸기</button>
+      <div class="okline" id="pinMsg"></div>
+    </section>
+
+    <section class="card">
+      <h2>☁️ 구글 시트 연결 (패드 ↔ 폰)</h2>
+      <div class="field">
+        <label for="setUrl">Apps Script 웹 앱 주소</label>
+        <input class="input" id="setUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+        <div class="help">주소를 넣으면 패드에서 쓴 일기가 구글 시트로 올라가고, 아빠 폰에서도 같은 일기를 볼 수 있어요. 비워 두면 이 기기에만 저장돼요. 준비 방법은 저장소의 <b>apps-script/SETUP.md</b> 참고!</div>
+      </div>
+      <div class="btnrow">
+        <button class="btn sky" id="btnTestUrl">연결 확인</button>
+        <button class="btn mint" id="btnSyncNow">지금 동기화</button>
+      </div>
+      <div class="okline" id="urlMsg"></div>
+      <div class="help" id="lastSync" style="margin-top:8px"></div>
+    </section>
+
+    <section class="card">
+      <h2>💾 백업</h2>
+      <div class="btnrow">
+        <button class="btn soft" id="btnExport">파일로 내려받기</button>
+        <button class="btn soft" id="btnImport">파일에서 불러오기</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <div class="help" style="margin-top:8px">그림일기 전부를 JSON 파일 하나로 저장해요. 기기를 바꿀 때 쓰세요. (그림은 용량이 커서 시간이 걸릴 수 있어요)</div>
+      <div class="sep"></div>
+      <button class="btn danger" id="btnClearDevice">이 기기 기록 모두 지우기</button>
+      <div class="help" style="margin-top:8px">구글 시트에 올라간 기록은 지워지지 않아요. 이 기기에서만 지워요.</div>
+    </section>
+
+    <section class="card">
+      <h2>📖 도움말</h2>
+      <div class="help" style="font-size:13px; line-height:1.75">
+        · 매일 1장씩 쓰면 달력에 그림일기가 쌓여요.<br>
+        · 아빠는 달력에서 그날 일기를 열고 <b>아빠 응원 남기기</b>를 눌러 한마디와 도장을 남겨요.<br>
+        · 홈 화면에 추가하면 앱처럼 열려요 (크롬 ⋮ → 홈 화면에 추가).
+      </div>
+    </section>
+
+    <footer class="credit">만든이 이진홍 &amp; 피클 · <span id="verLabel"></span></footer>
+  </section>
+
+</main>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab on" data-view="write"><span class="ti">✏️</span>오늘 쓰기</button>
+  <button class="tab" data-view="calendar"><span class="ti">📅</span>달력</button>
+  <button class="tab" data-view="stats"><span class="ti">🏆</span>내 기록</button>
+  <button class="tab" data-view="settings"><span class="ti">⚙️</span>설정</button>
+</nav>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" id="modalSheet">
+    <h3 id="modalTitle">제목</h3>
+    <div class="mtext" id="modalText"></div>
+    <div id="modalBody"></div>
+    <div class="errmsg" id="modalErr"></div>
+    <div class="actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 <script>
 /* =========================================================
    연수 그림일기장 — app.js (1/3) 공통·저장·캔버스
