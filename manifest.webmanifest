@@ -1,0 +1,15 @@
+{
+  "name": "연수 그림일기장",
+  "short_name": "연수 일기",
+  "description": "S펜으로 쓰는 그림일기장 — 오늘 학교 이야기와 아빠 응원",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff6e9",
+  "theme_color": "#ff8a5b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
