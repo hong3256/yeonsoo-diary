@@ -69,12 +69,13 @@ function route_(p, post) {
 }
 
 function ping_() {
-  var ss = sheet_();
+  var sh = sheet_();                 /* sheet_() 는 시트(Sheet)를 돌려준다 → 스프레드시트는 getParent() */
+  var ss = sh.getParent();
   return {
     app: '연수 그림일기장',
     spreadsheet: ss.getName(),
     url: ss.getUrl(),
-    entries: Math.max(0, sheet_().getLastRow() - 1),
+    entries: Math.max(0, sh.getLastRow() - 1),
     time: new Date().toISOString()
   };
 }
@@ -260,7 +261,8 @@ function fmtDate_(v) {
 
 /* ===== 최초 준비 (에디터에서 한 번 실행) ===== */
 function setup() {
-  var ss = sheet_();
+  var sh = sheet_();
+  var ss = sh.getParent();
   var folder = folder_();
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('PIN')) props.setProperty('PIN', DEFAULT_PIN);

@@ -588,7 +588,9 @@ footer.credit{
   var APP = '연수 그림일기장';
   var VER = 'v1.0';
   var DEFAULT_PIN = '0629';
-  var DEFAULT_SCRIPT_URL = '';   /* apps-script/Code.gs 를 배포한 뒤 …/exec 주소를 여기에 넣어도 됩니다. */
+  /* 진홍님이 배포한 Apps Script 웹 앱 주소 — 처음 여는 기기에서도 입력 없이 바로 시트·드라이브와 동기화된다.
+     설정 화면에서 다른 주소로 바꾸거나 비우면 그 기기에서는 저장된 값이 우선한다. */
+  var DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyWtmdLiZd772u_UoF1zukRu1sm5bd6n9E67TrBIfUQpx7XcHc2uSbTvmqUZOZAvhkQ1g/exec';
 
   var LS = {
     entries: 'ys_diary_v1_entries',
