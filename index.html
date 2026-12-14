@@ -1464,6 +1464,7 @@ footer.credit{
     }
     renderAllQuestions();
     updateWriteHead();
+    updateSaveHint();
     syncBadge();
   }
 
@@ -1739,7 +1740,7 @@ footer.credit{
       action: 'save', date: entry.date, updated: entry.updated,
       deleted: !!entry.deleted, data: entryPayload(entry)
     };
-    if (entry.img && !entry.imgId) body.img = entry.img;
+    if (entry.img) body.img = entry.img;   /* 그림도 함께 올려 시트/드라이브와 맞춘다 */
     return apiPost(body).then(function (r) {
       state.synced[entry.date] = entry.updated;
       lsSet(LS.synced, JSON.stringify(state.synced));
