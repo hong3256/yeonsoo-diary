@@ -1565,7 +1565,7 @@ footer.credit{
   function updateSaveHint() {
     var hint = streakText();
     var e = entryOf(state.writeDate);
-    if (e && e.cheer) hint = '아빠 응원이 도착했어요! 달력에서 확인해 봐 💌';
+    if (e && !e.deleted && e.cheer) hint = '아빠 응원이 도착했어요! 달력에서 확인해 봐 💌';
     $('#saveHint').textContent = hint;
   }
 
@@ -1980,8 +1980,10 @@ footer.credit{
       askPin('🗑️ 일기 지우기', '이 날 그림일기를 지울까요? 되돌릴 수 없어요.', function () {
         var e2 = entryOf(key);
         if (!e2) return;
-        e2.deleted = true; e2.updated = Date.now(); e2.img = '';
+        e2.deleted = true; e2.updated = Date.now(); e2.img = ''; e2.imgThumb = '';
         persistEntries(); renderCalendar(); renderDetail();
+        if (state.writeDate === key) loadDay(key, { ignoreDraft: true });
+        updateSaveHint();
         if (state.url) pushEntry(e2).catch(function () {});
         toast('지웠어요.');
       });
