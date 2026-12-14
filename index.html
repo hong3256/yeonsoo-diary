@@ -2291,9 +2291,19 @@ footer.credit{
         state.serverStatus = 'on'; syncBadge();
         return syncNow({ silent: true });
       }).catch(function (err) {
-        $('#urlMsg').textContent = errText(err);
-        $('#urlMsg').classList.add('err');
-        state.serverStatus = 'err'; syncBadge();
+        /*  예전에 올려 둔 스크립트는 ping 응답만 오류가 날 수 있어서
+            실제 시트 읽기(list)로 한 번 더 확인한다. */
+        return apiGet({ action: 'list' }, 30000).then(function (r) {
+          var n = (r && r.count) || 0;
+          $('#urlMsg').textContent = '연결됐어요! 시트에서 일기 ' + n + '장을 읽었어요.';
+          $('#urlMsg').classList.remove('err');
+          state.serverStatus = 'on'; syncBadge();
+          return syncNow({ silent: true }).catch(function () {});
+        }).catch(function () {
+          $('#urlMsg').textContent = errText(err);
+          $('#urlMsg').classList.add('err');
+          state.serverStatus = 'err'; syncBadge();
+        });
       });
     };
     $('#btnSyncNow').onclick = function () {
