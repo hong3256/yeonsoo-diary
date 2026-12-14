@@ -1541,7 +1541,7 @@ footer.credit{
       renderCalendar();
       btn.disabled = false;
       if (state.serverOn || state.url) {
-        pushEntry(entry).then(function () { toast('저장 완료! 구글 시트에도 올렸어요 ☁️', 'good'); })
+        pushEntry(entry).then(function () { toast('저장 완료! 구글 시트로 보냈어요 ☁️', 'good'); })
           .catch(function () { toast('기기에 저장했어요. 서버는 나중에 다시 시도할게요.', 'warn'); });
       } else {
         toast('그림일기 저장 완료! ' + streakText(), 'good');
@@ -1742,8 +1742,11 @@ footer.credit{
     };
     if (entry.img) body.img = entry.img;   /* 그림도 함께 올려 시트/드라이브와 맞춘다 */
     return apiPost(body).then(function (r) {
-      state.synced[entry.date] = entry.updated;
-      lsSet(LS.synced, JSON.stringify(state.synced));
+      /* 응답을 확인한 경우에만 '올라갔다'고 표시한다. 확인 못 했으면 다음 동기화에서 다시 시도. */
+      if (!(r && r.unverified)) {
+        state.synced[entry.date] = entry.updated;
+        lsSet(LS.synced, JSON.stringify(state.synced));
+      }
       if (r && r.imgId) entry.imgId = r.imgId;
       state.serverOn = true; state.serverStatus = 'on';
       state.lastSync = Date.now();
