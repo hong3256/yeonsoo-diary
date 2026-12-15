@@ -2116,53 +2116,51 @@ footer.credit{
   }
 
   function openCheerForm(key) {
-    {
-      var e = entryOf(key) || null;
-      if (!e || e.deleted) { toast('이 날 일기가 아직 없어요.'); return; }
-      var cur = e.cheer || { stamp: 'best', text: '' };
-      var body = '<div class="stamprow" id="stampRow">' + STAMPS.map(function (s) {
-        return '<button class="stamp' + ((cur.stamp || 'best') === s.k ? ' on' : '') + '" data-stamp="' + s.k + '">' +
-          '<span class="e">' + s.e + '</span>' + s.t + '</button>';
-      }).join('') + '</div>' +
-        '<textarea class="input" id="cheerText" maxlength="120" rows="3" style="min-height:90px" placeholder="예: 오늘도 학교 잘 다녀왔구나! 아빠는 연수가 자랑스러워 😊">' + esc(cur.text || '') + '</textarea>' +
-        '<div class="help" style="font-size:12px;color:#928c9e;margin-top:6px">연수가 달력에서 이 한마디를 볼 수 있어요.</div>';
-      var chosen = cur.stamp || 'best';
-      openModal({
-        title: '💌 ' + dateLabel(key) + ' 응원 한마디',
-        text: '짧아도 좋아요. 도장도 하나 골라 주세요.',
-        body: body,
-        onOpen: function () {
-          $('#stampRow').onclick = function (ev) {
-            var b = ev.target.closest('[data-stamp]');
-            if (!b) return;
-            chosen = b.getAttribute('data-stamp');
-            $$('#stampRow .stamp').forEach(function (x) { x.classList.toggle('on', x === b); });
-          };
-        },
-        actions: [
-          { label: '취소', kind: 'soft', onClick: closeModal },
-          {
-            label: '남기기', kind: 'primary', onClick: function () {
-              var txt = ($('#cheerText').value || '').trim();
-              if (!txt) { setModalErr('한마디를 적어 주세요.'); return; }
-              var target = entryOf(key);
-              target.cheer = { text: txt, stamp: chosen, at: Date.now() };
-              target.updated = Date.now();
-              persistEntries();
-              closeModal();
-              renderDetail(); renderCalendar(); updateSaveHint();
-              if (state.url) {
-                /* 응원만 올린다 (그림은 다시 올리지 않음) */
-                pushEntry(target, { skipImg: true }).then(function () { toast('응원을 남겼어요! 연수 화면에 보여요 💌', 'good'); })
-                  .catch(function () { toast('기기에 저장했어요. 서버는 나중에 다시 시도할게요.', 'warn'); });
-              } else {
-                toast('응원을 남겼어요! 💌', 'good');
-              }
+    var e = entryOf(key) || null;
+    if (!e || e.deleted) { toast('이 날 일기가 아직 없어요.'); return; }
+    var cur = e.cheer || { stamp: 'best', text: '' };
+    var body = '<div class="stamprow" id="stampRow">' + STAMPS.map(function (s) {
+      return '<button class="stamp' + ((cur.stamp || 'best') === s.k ? ' on' : '') + '" data-stamp="' + s.k + '">' +
+        '<span class="e">' + s.e + '</span>' + s.t + '</button>';
+    }).join('') + '</div>' +
+      '<textarea class="input" id="cheerText" maxlength="120" rows="3" style="min-height:90px" placeholder="예: 오늘도 학교 잘 다녀왔구나! 아빠는 연수가 자랑스러워 😊">' + esc(cur.text || '') + '</textarea>' +
+      '<div class="help" style="font-size:12px;color:#928c9e;margin-top:6px">연수가 달력에서 이 한마디를 볼 수 있어요.</div>';
+    var chosen = cur.stamp || 'best';
+    openModal({
+      title: '💌 ' + dateLabel(key) + ' 응원 한마디',
+      text: '짧아도 좋아요. 도장도 하나 골라 주세요.',
+      body: body,
+      onOpen: function () {
+        $('#stampRow').onclick = function (ev) {
+          var b = ev.target.closest('[data-stamp]');
+          if (!b) return;
+          chosen = b.getAttribute('data-stamp');
+          $$('#stampRow .stamp').forEach(function (x) { x.classList.toggle('on', x === b); });
+        };
+      },
+      actions: [
+        { label: '취소', kind: 'soft', onClick: closeModal },
+        {
+          label: '남기기', kind: 'primary', onClick: function () {
+            var txt = ($('#cheerText').value || '').trim();
+            if (!txt) { setModalErr('한마디를 적어 주세요.'); return; }
+            var target = entryOf(key);
+            target.cheer = { text: txt, stamp: chosen, at: Date.now() };
+            target.updated = Date.now();
+            persistEntries();
+            closeModal();
+            renderDetail(); renderCalendar(); updateSaveHint();
+            if (state.url) {
+              /* 응원만 올린다 (그림은 다시 올리지 않음) */
+              pushEntry(target, { skipImg: true }).then(function () { toast('응원을 남겼어요! 연수 화면에 보여요 💌', 'good'); })
+                .catch(function () { toast('기기에 저장했어요. 서버는 나중에 다시 시도할게요.', 'warn'); });
+            } else {
+              toast('응원을 남겼어요! 💌', 'good');
             }
           }
-        ]
-      });
-    }
+        }
+      ]
+    });
   }
 
   /* ---------------- 기록 ---------------- */
