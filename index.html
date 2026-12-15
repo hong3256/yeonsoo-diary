@@ -1736,13 +1736,53 @@ footer.credit{
     };
   }
 
-  function pushEntry(entry) {
+  /* ---- 아빠 응원(cheer) 동기화 도우미 ----
+     응원은 일기 전체의 updated와 따로, 응원을 쓴 시각(at)을 기준으로 합친다.
+     패드에서 일기를 다시 저장해 이 기기 사본이 더 새로워도 아빠 응원이 사라지지 않게. */
+  function cheerAt(c) { return (c && Number(c.at)) || 0; }
+  function adoptCheer(entry, serverCheer) {
+    if (!entry || !serverCheer) return false;
+    if (cheerAt(serverCheer) > cheerAt(entry.cheer)) { entry.cheer = serverCheer; return true; }
+    return false;
+  }
+  function refreshCheerUi() {
+    persistEntries();
+    renderCalendar();
+    if (state.selDate) renderDetail();
+    updateSaveHint();
+  }
+
+  var cheerPullTimer = null;
+  function scheduleCheerPull(delay) {
+    if (!state.url) return;
+    clearTimeout(cheerPullTimer);
+    cheerPullTimer = setTimeout(function () { pullCheers(); }, delay || 1800);
+  }
+  /* 응원만 서버에서 다시 확인한다 (POST 응답을 못 읽는 기기에서도 다른 기기 응원이 들어오게) */
+  function pullCheers() {
+    if (!state.url) return Promise.resolve(false);
+    return apiGet({ action: 'list' }, 30000).then(function (r) {
+      var items = (r && r.items) || [];
+      var changed = false;
+      items.forEach(function (it) {
+        if (!it || !it.date) return;
+        var e = state.entries[it.date];
+        if (e && !e.deleted && it.data && adoptCheer(e, it.data.cheer)) changed = true;
+      });
+      if (changed) { refreshCheerUi(); toast('아빠 응원이 도착했어요 💌', 'good'); }
+      return changed;
+    }).catch(function () { return false; });
+  }
+
+  function pushEntry(entry, opts) {
+    opts = opts || {};
     if (!state.url) return Promise.reject(new Error('NO_URL'));
     var body = {
       action: 'save', date: entry.date, updated: entry.updated,
       deleted: !!entry.deleted, data: entryPayload(entry)
     };
-    if (entry.img) body.img = entry.img;   /* 그림도 함께 올려 시트/드라이브와 맞춘다 */
+    /* 그림은 새로 그린 때만 올려 시트/드라이브와 맞춘다 (서버에 이미 있는 그림은 그대로) */
+    if (entry.img && !opts.skipImg) body.img = entry.img;
     return apiPost(body).then(function (r) {
       /* 응답을 확인한 경우에만 '올라갔다'고 표시한다. 확인 못 했으면 다음 동기화에서 다시 시도. */
       if (!(r && r.unverified)) {
@@ -1750,6 +1790,11 @@ footer.credit{
         lsSet(LS.synced, JSON.stringify(state.synced));
       }
       if (r && r.imgId) entry.imgId = r.imgId;
+      /* 서버가 합쳐서 돌려준 응원을 이 기기에도 반영 (다른 기기 응원이 여기서 지워지지 않게) */
+      var mine = state.entries[entry.date] || entry;
+      if (r && r.cheer && adoptCheer(mine, r.cheer)) { refreshCheerUi(); }
+      /* 응답을 확인하지 못한 경우: 잠시 뒤 서버에서 응원만 다시 받아 온다 */
+      if (r && r.unverified) scheduleCheerPull();
       state.serverOn = true; state.serverStatus = 'on';
       state.lastSync = Date.now();
       lsSet(LS.draft + '_lastSync', String(state.lastSync));
@@ -1795,11 +1840,12 @@ footer.credit{
       if (!opts.silent) toast('먼저 설정에서 Apps Script 주소를 넣어 주세요.', 'warn');
       return Promise.reject(new Error('NO_URL'));
     }
-    state.serverStatus = 'loading'; syncBadge();
+    if (!opts.silent) { state.serverStatus = 'loading'; syncBadge(); }   /* 배경 동기화는 배지를 깜박이지 않게 */
     return apiGet({ action: 'list' }, 45000).then(function (r) {
       var items = (r && r.items) || [];
       var serverMap = {};
       var needImg = [];
+      var cheerChanged = false;
       items.forEach(function (it) {
         if (!it || !it.date) return;
         serverMap[it.date] = it.updated || 0;
@@ -1817,9 +1863,18 @@ footer.credit{
           if (it.imgId && !keepImg) needImg.push({ date: it.date, id: it.imgId });
         }
         state.synced[it.date] = Math.max(state.synced[it.date] || 0, it.updated || 0);
+        /* 일기 사본이 이 기기 것이 더 새로워도, 서버의 아빠 응원은 따로 받아 둔다 */
+        var cur = state.entries[it.date];
+        if (cur && !cur.deleted && it.data && adoptCheer(cur, it.data.cheer)) cheerChanged = true;
       });
       lsSet(LS.synced, JSON.stringify(state.synced));
       persistEntries();
+      if (cheerChanged) {
+        renderCalendar();
+        if (state.selDate) renderDetail();
+        updateSaveHint();
+        toast('아빠 응원이 도착했어요 💌', 'good');
+      }
 
       /* 이 기기에만 있는(또는 더 새로운) 일기를 서버로 */
       var queue = liveEntries().filter(function (e) {
@@ -1827,7 +1882,7 @@ footer.credit{
       });
       var chain = Promise.resolve();
       queue.forEach(function (e) {
-        chain = chain.then(function () { return pushEntry(e).catch(function () {}); });
+        chain = chain.then(function () { return pushEntry(e, { skipImg: !!e.imgId }).catch(function () {}); });
       });
       return chain.then(function () {
         state.serverOn = true; state.serverStatus = 'on';
@@ -2016,8 +2071,38 @@ footer.credit{
 
   function openCheerModal(key) {
     askPin('🔒 아빠 응원', '연수에게 남길 응원을 쓰려면 비밀번호가 필요해요.', function () {
+      ensureEntryForCheer(key, function () { openCheerForm(key); });
+    });
+  }
+
+  /* 아빠 폰이 그날 일기를 아직 받지 않았으면 서버에서 한 번 받아 온 뒤 응원을 쓴다 */
+  function ensureEntryForCheer(key, cb) {
+    var e = entryOf(key);
+    if (e && !e.deleted) { cb(); return; }
+    if (!state.url) { toast('이 날 일기가 아직 없어요.'); return; }
+    toast('일기를 서버에서 확인하는 중… ☁️');
+    apiGet({ action: 'list' }, 30000).then(function (r) {
+      var it = ((r && r.items) || []).filter(function (x) { return x && x.date === key && !x.deleted; })[0];
+      if (!it) { toast('이 날 일기가 아직 없어요.'); return; }
+      var entry = (it.data && typeof it.data === 'object') ? it.data : {};
+      entry.date = key;
+      entry.updated = it.updated || 0;
+      entry.deleted = false;
+      entry.imgId = it.imgId || '';
+      entry.img = '';
+      entry.drawStrokes = entry.drawStrokes || [];
+      state.entries[key] = entry;
+      state.synced[key] = Math.max(state.synced[key] || 0, it.updated || 0);
+      lsSet(LS.synced, JSON.stringify(state.synced));
+      persistEntries(); renderCalendar();
+      cb();
+    }).catch(function () { toast('서버에서 일기를 받지 못했어요. 잠시 뒤 다시 해 주세요.', 'warn'); });
+  }
+
+  function openCheerForm(key) {
+    {
       var e = entryOf(key) || null;
-      if (!e) { toast('이 날 일기가 아직 없어요.'); return; }
+      if (!e || e.deleted) { toast('이 날 일기가 아직 없어요.'); return; }
       var cur = e.cheer || { stamp: 'best', text: '' };
       var body = '<div class="stamprow" id="stampRow">' + STAMPS.map(function (s) {
         return '<button class="stamp' + ((cur.stamp || 'best') === s.k ? ' on' : '') + '" data-stamp="' + s.k + '">' +
@@ -2051,7 +2136,8 @@ footer.credit{
               closeModal();
               renderDetail(); renderCalendar(); updateSaveHint();
               if (state.url) {
-                pushEntry(target).then(function () { toast('응원을 남겼어요! 연수 화면에 보여요 💌', 'good'); })
+                /* 응원만 올린다 (그림은 다시 올리지 않음) */
+                pushEntry(target, { skipImg: true }).then(function () { toast('응원을 남겼어요! 연수 화면에 보여요 💌', 'good'); })
                   .catch(function () { toast('기기에 저장했어요. 서버는 나중에 다시 시도할게요.', 'warn'); });
               } else {
                 toast('응원을 남겼어요! 💌', 'good');
@@ -2060,7 +2146,7 @@ footer.credit{
           }
         ]
       });
-    });
+    }
   }
 
   /* ---------------- 기록 ---------------- */
@@ -2393,6 +2479,15 @@ footer.credit{
     if (state.url) {
       state.serverStatus = 'off';
       setTimeout(function () { syncNow({ silent: true }).catch(function () {}); }, 900);
+      /* 앱을 켜 두어도 다른 기기의 일기·아빠 응원이 들어오도록 주기적으로 확인 */
+      setInterval(function () {
+        if (document.hidden) return;
+        if ($('#modal') && !$('#modal').hidden) return;   /* 응원 쓰는 중에는 건드리지 않는다 */
+        syncNow({ silent: true }).catch(function () {});
+      }, 60000);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) syncNow({ silent: true }).catch(function () {});
+      });
     }
   }
 
