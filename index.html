@@ -715,6 +715,16 @@ footer.credit{
   }
   function saveSettings() { lsSet(LS.settings, JSON.stringify(state.settings)); }
 
+  /* 쓰던 내용이 아직 없을 때만 서버 일기를 화면에 덮어쓴다 */
+  function draftIsBlank() {
+    if (!draft) return true;
+    var prepNames = Object.keys(draft.prep || {}).filter(function (k) { return draft.prep[k]; });
+    var has = draft.mood || draft.lunch || (draft.acts && draft.acts.length) || draft.hi ||
+      (draft.text || '').trim() || (draft.hiText || '').trim() || (draft.menu || '').trim() ||
+      prepNames.length || (drawPad && !drawPad.isEmpty()) || (handPad && !handPad.isEmpty());
+    return !has;
+  }
+
   /* localStorage 저장 (용량이 차면 오래된 그림부터 줄여서 다시 시도) */
   function persistEntries() {
     var json = JSON.stringify(state.entries);
@@ -1846,6 +1856,7 @@ footer.credit{
       var serverMap = {};
       var needImg = [];
       var cheerChanged = false;
+      var writeDayTouched = false;
       items.forEach(function (it) {
         if (!it || !it.date) return;
         serverMap[it.date] = it.updated || 0;
@@ -1861,6 +1872,7 @@ footer.credit{
           entry.drawStrokes = entry.drawStrokes || [];
           state.entries[it.date] = entry;
           if (it.imgId && !keepImg) needImg.push({ date: it.date, id: it.imgId });
+          if (it.date === state.writeDate) writeDayTouched = true;
         }
         state.synced[it.date] = Math.max(state.synced[it.date] || 0, it.updated || 0);
         /* 일기 사본이 이 기기 것이 더 새로워도, 서버의 아빠 응원은 따로 받아 둔다 */
@@ -1869,6 +1881,10 @@ footer.credit{
       });
       lsSet(LS.synced, JSON.stringify(state.synced));
       persistEntries();
+      /* 새 기기에서 앱을 열었을 때: 서버에 이미 있던 그날 일기가 쓰기 화면에 바로 보이게 */
+      if (writeDayTouched && state.view === 'write' && draftIsBlank()) {
+        loadDay(state.writeDate, { ignoreDraft: true });
+      }
       if (cheerChanged) {
         renderCalendar();
         if (state.selDate) renderDetail();
